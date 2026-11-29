@@ -1,5 +1,6 @@
 // Contactor economizer - two channels, STM32G031K8 (STM32duino / PlatformIO)
 // v3.1: IMD status over USART1 (information only) + "imd send" pass-through.
+// v3.2: IMD frame v2 (insulation warning flag, diagnostics word).
 // v3: rev B board (IMD interface). v2: general-purpose. Pick-up AND hold are current-regulated, so the peak coil
 // current is the pick-up setting, not battery voltage / coil resistance.
 // Per-channel profiles live in flash and are set over the USB serial port.
@@ -488,6 +489,8 @@ static void printImd() {
     Serial.print(F(" cal=")); Serial.print((f.flags & imdproto::kCalGain) ? 'G' : '-');
     Serial.print((f.flags & imdproto::kCalBridge) ? 'B' : '-');
     Serial.print((f.flags & imdproto::kSystemScope) ? F(" system") : F(" pack"));
+    if (f.flags & imdproto::kWarning) Serial.print(F(" WARNING"));
+    Serial.print(F(" diag=")); Serial.print(f.diag, HEX);
   }
   Serial.print(F(" | frames=")); Serial.print(imdLink.frames);
   Serial.print(F(" bad=")); Serial.println(imdLink.bad);
@@ -694,7 +697,7 @@ void setup() {
 
   Serial.begin(115200);
   imdSerial.begin(115200);
-  Serial.println(F("Contactor economizer v3.1 (board rev B). Type 'help'."));
+  Serial.println(F("Contactor economizer v3.2 (board rev B). Type 'help'."));
   loadSettings();
   printProfile(0);
   printProfile(1);

@@ -413,7 +413,7 @@ With `imd required`:
   `W=IMD_LOST` for that channel until the command is removed. STAT and the LED are not affected.
   The IMD's own OKHS output tells the VCU.
 
-### 8.5 IMD status over the UART (firmware v3.1)
+### 8.5 IMD status over the UART (firmware v3.2)
 
 The IMD board sends a status frame every 0.5 s on socket pin 10. This board shows it but **never
 acts on it**: the interlock above uses the IMD_OK wire only, so a dead or garbled UART cannot block
@@ -421,7 +421,11 @@ or open a contactor.
 
 - `imd` shows IMD_OK and the last frame: mode, state, OKHS, insulation HV+ and HV- to chassis (Rp,
   Rn in kΩ, `INF` = no measurable leakage), pack voltage, the age of the IMD's last valid measurement,
-  calibration (`G` gain, `B` bridge) and pack/system scope. `LOST` = no valid frame for 2 s.
+  calibration (`G` gain, `B` bridge) and pack/system scope. `WARNING` = insulation below the IMD's
+  warning threshold (OKHS still high). `diag=` is the IMD's self-test word in hex, 0 = all good
+  (bits listed in `lib/imd_proto/imd_proto.h`; for example 80 = not calibrated, 8 = no HV).
+  `LOST` = no valid frame for 2 s. Frame v2 needs IMD firmware 2.0 or later; v1 frames from older
+  IMD firmware are still read (diag shows 0).
 - The status line ends with the IMD mode and Rp/Rn while the link is up (section 9).
 - `imd send <text>` passes one command line to the IMD; its replies appear prefixed `IMD> `.
   For example `imd send CAL` shows the IMD's calibration. IMD calibration commands (`CAL ...`)
