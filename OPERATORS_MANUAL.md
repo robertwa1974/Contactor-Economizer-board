@@ -474,18 +474,30 @@ Vbat=12.84 | ch1 HOLD I=0.301 D=12.6% F=0x0 CLOSED | ch2 OFF I=0.000 D=0.0% F=0x
 
 `F` is the sum of these values. For example, `0x11` = 0x10 + 0x01.
 
-| Code | Fault | Effect | Likely cause |
-|---|---|---|---|
-| 0x01 | Pick-up low: current below 60 % of the pick-up setting at the end of pick-up | Channel stops | Open coil or wire, or battery too low |
-| 0x02 | Overcurrent above the trip level | Channel stops and the high-side switch is forced off | Shorted coil or wiring |
-| 0x04 | Hold low: can't reach the hold current even at maximum duty | Reported, keeps holding | Low battery, coil resistance higher than set |
-| 0x08 | Hold high: current far above the hold setting for 0.5 s | Reported, keeps holding | Low-side switch failed on |
-| 0x10 | High-side switch fault (open load, short, or over-temperature) | Reported | Coil disconnected, short to ground, overheating |
-| 0x20 | Not configured: the VCU commanded a channel with no contactor type saved | Channel stays off | Do section 5.3 |
-| 0x40 | IMD inhibit: close refused because IMD checking is on and IMD_OK wasn't OK | Channel stays off, both switches held off | Insulation fault, IMD not running or still starting (under 2 s), IMD unplugged |
+| Code | Fault | Contactor | Switches | Likely cause |
+|---|---|---|---|---|
+| 0x01 | Pick-up low: current below 60 % of the pick-up setting at the end of pick-up | Open (never closed) | Low side off | Open coil or wire, or battery too low |
+| 0x02 | Overcurrent above the trip level for 2 ms (by default 1.5 × pick-up + 0.5 A; `show` prints it as `oc=`) | Opens | Both off; high side forced off | Shorted coil or wiring |
+| 0x04 | Hold low: can't reach the hold current even at maximum duty | **Stays closed** | Unchanged | Low battery, coil resistance higher than set |
+| 0x08 | Hold high: current far above the hold setting for 0.5 s | **Stays closed** | Unchanged | Low-side switch failed on |
+| 0x10 | High-side switch fault (open load, short or over-temperature) | Stays as it is; usually already open (no coil current, or the switch has cut out) | Unchanged; the switch protects itself | Coil disconnected, coil wire shorted to ground, overheating |
+| 0x20 | Not configured: the VCU commanded a channel with no contactor type saved | Open (never closed) | Low side off | Do section 5.3 |
+| 0x40 | IMD inhibit: close refused because IMD checking is on and IMD_OK wasn't OK | Open (never closed) | Both off; high side forced off | Insulation fault, IMD not running or still starting (under 2 s), IMD unplugged |
 
-Any fault turns the channel's LED off and releases its STAT output, so the VCU can see it. Every
-fault clears when the VCU removes the command.
+For every fault:
+
+- **STAT is released and the LED goes off as soon as the fault is set**, including the faults where
+  the contactor stays closed. The VCU sees the fault on STAT and decides whether to open; the board never opens a holding
+  contactor on its own for a reported-only fault. The serial log shows the code as `F=0x..`.
+- **The fault is latched** until the VCU removes that channel's command. No power cycle is needed.
+  The next command starts a fresh pick-up.
+- A watchdog reset (firmware hang) restarts the board after 0.1 s, plus a short boot. If the command
+  is still present, the channel picks up again. The contactor may drop briefly in the meantime.
+
+The board reports that the coil is driven, not that the main contacts are closed. STAT low means
+"commanded, coil current at the hold setting, no fault". A welded, stuck or high-resistance contact
+can't be seen from the coil. Use the VCU's own checks, such as pack and link voltage during
+precharge, for that.
 
 ---
 

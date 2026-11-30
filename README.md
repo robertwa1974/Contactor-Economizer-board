@@ -25,7 +25,7 @@ been built or tested yet.
 - Pick-up and hold currents are both regulated, so one board suits coils from 0.5 to 100 Ω.
 - Built-in presets for the Gigavac GV200-005, LS Electric GER150 and Panasonic AEV14012. Custom
   settings are entered over a serial port.
-- Fail-safe:
+- Fails open:
   - Only the VCU command can switch a coil on; the microcontroller can only force it off.
   - With no firmware running, the contactors stay open.
 - Fast release from a hardware clamp, reverse-polarity protection, and an open-drain status output per

@@ -85,6 +85,31 @@ Pipeline (from `hw/`; KPY = `C:\Program Files\KiCad\10.0\bin\python.exe`):
   clamp is 50-70 V, so D8 takes the energy (U4 alone is rated 70 mJ).
 - IMD refusal uses the existing hardware: firmware keeps Q1 off (no current path) and asserts KILL.
 
+### 3.1 Single-fault behaviour (2026-11-30, from the peer review)
+
+Coil current needs two things at once: U4 on, which only the VCU command can do, and Q1 on, which
+only the firmware can do. Either switch, or KILL, can stop it. The design aims never to energise a
+coil without a command. It does not aim to keep a contactor closed through every fault.
+Any decision to open under load belongs to the VCU, which can bring the inverter current down first.
+
+| Single fault | What happens | Detected / reported | Residual risk |
+|---|---|---|---|
+| MCU unprogrammed, in reset or dead | GPIOs go high-impedance. The UCC27517 holds OUT low while IN+ floats, and the 100k pull-down holds Q1's gate low. No coil current | Board silent; STAT released | None for an unwanted close. A reset while holding: see below |
+| Watchdog reset while holding (100 ms IWDG) | Q1 turns off and the coil current decays through D1. On reboot the firmware sees the command still active and picks up again | Serial banner; STAT released briefly | Contactor may drop for ~10-50 ms under load. Bring-up step 6 checks this |
+| Q1 shorted drain-source | Command off: U4 is off, so no current. Command on: unregulated full current (GV200: 2.5 A, ~30 W), below the 4.25 A trip | 0x08 hold-high after 0.5 s; STAT released | Coil runs hot until the VCU opens. By design: report and keep holding, and the VCU decides |
+| U4 shorted (output stuck on) | Command off: the coil still needs Q1, and the firmware keeps Q1 off without a command | **Not detected today** | The "MCU can never switch a coil on" guarantee is now firmware-only. Possible detection: bring-up step 8 |
+| U4 open or thermal shutdown | Coil current stops and the contactor opens | 0x10 (ST low), or 0x01 or 0x04 from low current; STAT released | Unplanned open under load, which can't be avoided |
+| KILL transistor (Q4/Q7) open | KILL can't force U4 off, but the firmware can still stop the coil by holding Q1 off | Not detected | One off path left; a second fault is needed to lose control |
+| KILL transistor shorted | U4 can never turn on; channel can't close | 0x01 pick-up low | Fails open |
+| Command wire shorted to GND | **Read as a close command** | STAT goes low (holding) while the VCU isn't commanding | Inherent to a low-side command interface; the VCU's own output carries the same risk. The VCU should treat STAT low without a command as a fault |
+| Command wire shorted to +12 V, or open | Read as no command; channel stays open | — | Fails open |
+| Coil shorted end to end | Pick-up duty is feed-forward from the set coil resistance, so near 100 %. Current rises to U4's 5.4-7.2 A limit, above the overcurrent trip | 0x02 within ~2 ms; KILL asserted | Fails open |
+| COIL+ shorted to chassis | Bypasses the shunt. U4 current-limits at 5.4-7.2 A and cycles thermally | 0x10 reported, but **U4 isn't killed** (see open items) | U4 cycles in thermal shutdown until the command is removed |
+| Shunt or INA240 failed, reading low | The regulator raises the duty to the 95 % limit; the coil gets near-full current | 0x04 hold-low (current reads low at maximum duty) | Coil runs warm; contactor stays closed |
+| Shunt or INA240 failed, reading high | The regulator lowers the duty; the contactor may drop, or trip on overcurrent | 0x02 or 0x01 | Fails open |
+| 5 V rail low (UCC27517 UVLO 4.65 V max) | Driver output held low, Q1 off, coil current stops | Not directly; usually 0x04 or 0x01 | Fails open. The UVLO margin is an open item |
+| Settings corrupt (CRC) | Channels load as unconfigured | 0x20 on command | Fails open |
+
 ## 4. Measured contactor data (bench, 2026-11-24/25)
 
 Method: Jesverty SPS-6005V in CC mode with a 12 V limit. Pick-up = lowest current that closes firmly
@@ -208,6 +233,22 @@ J2 SWD (1×5 right angle): 1 3V3, 2 SWDIO, 3 SWCLK, 4 NRST, 5 GND. J3 UART (1×3
 - DRC (rev B, all severities, with schematic parity): 0 violations, 0 unconnected, 0 parity issues.
 - Routing is Freerouting output (bottom layer 3-6x cost; at 4-8x the rev B board would not fully
   route). `finish` normalises any via whose annular ring is under 0.1 mm.
+- Power-loop review (2026-11-30, both channels, per-net width, length and via check plus rendered
+  plots): acceptable for rev B; no change needed before ordering.
+  - Coil path (VBB → U4 → COIL+ → J1 → coil → J1 → COIL− → shunt → NODE_X → Q1): 0.8 mm
+    throughout. The only thinner copper is the U4 pin fan-out, three 0.35 mm stubs 2 mm long in
+    parallel. That suits 2.5 A pick-up pulses and 2.5 A continuous in the Q1-shorted fault.
+    COIL−/NODE_X use 2 vias each, COIL1+ uses 3.
+  - The +12V_IN to VBB trunk is 0.8 mm. Both channels picking up at once (5 A for 200 ms) is fine;
+    5 A continuous would need both Q1s shorted at once.
+  - Kelvin sense: both channels take ISP/ISN from the shunt's dedicated sense tabs, not the current
+    pads. Channel 2 routes them as a tight F.Cu pair; channel 1 is less tidy (7.6 mm vs 15 mm, a via
+    each). The INA240's PWM rejection covers this. Check it in scope capture 5.
+  - Gate loop: U8 → 10 Ω → Q1 is about 12 mm on channel 1, short on channel 2. Fine at 20 kHz.
+  - Q1/D1 commutation loop: the nearest VBB ceramic is the U4 decoupler (C13/C18), so the loop runs
+    roughly 30-40 mm through the VBB bar. At 0.3 A hold and a ~50 ns edge, the inductive overshoot is
+    well under 1 V against Q1's 60 V rating. A rev C improvement: a 100 nF 0603 from D1's cathode to
+    GND, right at D1, for EMI rather than stress.
 
 ## 8. Firmware (src/main.cpp v3)
 
@@ -240,6 +281,25 @@ J2 SWD (1×5 right angle): 1 3V3, 2 SWDIO, 3 SWCLK, 4 NRST, 5 GND. J3 UART (1×3
    main-stud continuity gone within ~12 ms.
 4. IMD socket: drive J4-3 from 3.3 V through a switch; check 0x40 refusal, the 2 s qualification, the
    warning while closed, and CONTx_CLOSED on J4-5/6.
+5. Scope captures, GV200 on channel 1, at 12 V and again at 14.4 V:
+   - coil current through pick-up and into hold (from the INA240 output, or a current probe);
+   - hold ripple at 20 kHz;
+   - Q1 gate and drain at turn-on and turn-off (ringing, overshoot);
+   - COIL+ and the U4 VS-OUT voltage at release;
+   - Q1's gate through power-up, MCU reset (short NRST) and removal of the command. It must stay
+     low the whole time.
+6. Reset during hold: with the contactor holding and a meter on the main studs, short NRST briefly,
+   then let the watchdog fire. A test build with an endless loop behind a serial command will do it.
+   Record whether the main contacts open, and for how long. Then hold NRST low, remove the command,
+   and confirm the contactor releases.
+7. Low supply: GER150 and AEV14012 at 9.0 V (bench supply) with a coil warmed by 10 minutes of
+   holding. Ten closures each must all pick up without 0x01. These coils can only reach about
+   9 V / R, roughly 0.35-0.38 A, against 0.30 A measured pick-up. The GV200 at 9 V has 2× margin.
+8. Off-state ST: with the command off and a healthy coil, read HS_ST (PB8/PB9) for 10 minutes,
+   cold and warm. If it stays high (no fault) reliably, then pulling OUT up to VBB through about 1 kΩ
+   should take it low. That simulates a stuck-on U4. If both hold, add a firmware check: ST low with
+   no command → latched "high side stuck on" fault and STAT released. Stray leakage through D1 and Q1
+   may make the off-state reading too noisy to use. In that case, drop the idea.
 
 ## 10. Design history
 
@@ -284,7 +344,17 @@ J2 SWD (1×5 right angle): 1 3V3, 2 SWDIO, 3 SWCLK, 4 NRST, 5 GND. J3 UART (1×3
 
 ## 11. Open items
 
-- [ ] Rob: review the autorouted power routing in KiCad.
+- [x] Review the autorouted power routing (section 7, 2026-11-30): acceptable, no change before
+      ordering. A visual check in KiCad is still worthwhile.
+- [ ] Firmware decision: on 0x10 (U4 ST fault persisting) while energised, also assert KILL. Today it
+      only reports, which leaves U4 cycling in thermal shutdown against a COIL+-to-chassis short. A
+      sustained ST fault means the coil current has already stopped, so KILL can't open a contactor
+      that would otherwise stay closed.
+- [ ] Off-state ST check for a stuck-on U4 (bring-up step 8).
+- [ ] VCU (ZombieVerter) side: treat STAT low while not commanding as a fault (command wire shorted
+      to GND), and STAT released while commanding as a fault.
+- [ ] Rev C (optional): 100 nF from D1/D2 cathode to GND at the diode; test pads on ISENSE_x, GATE_x
+      and NODE_X_x.
 - [ ] Assign LCSC numbers left blank (passives, LEDs, SMBJ28A, 15 V zener, 47 µF/50 V, SRV05-4,
       MF-MSMF020/60). Prefer JLCPCB basic parts. Check MF-MSMF020/60 is still recommended for new
       designs (some MF-MSMF models are not); MF-MSMF020/60X is the fallback (slower trip).
