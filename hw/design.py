@@ -45,12 +45,26 @@ def part(prefix, lib_id, value, footprint, pins, block, mpn="", lcsc="", note=""
     return p
 
 
+# LCSC numbers for passives, keyed by (value, footprint). Checked against JLCPCB's parts
+# library 2026-11-30: all JLCPCB basic parts except the 2.2k 1206 (extended). Every ceramic is
+# rated 50 V except the 4.7u (16 V, on +3V3) and the 10u 0805 (25 V, on +5V).
+PASSIVE_LCSC = {
+    ("10k", FP_R0603): "C25804", ("100k", FP_R0603): "C25803", ("1k", FP_R0603): "C21190",
+    ("15k", FP_R0603): "C22809", ("20k", FP_R0603): "C4184", ("10", FP_R0603): "C22859",
+    ("390", FP_R0603): "C23151", ("2.2k", FP_R1206): "C17948",
+    ("100n", FP_C0603): "C14663", ("100n 50V", FP_C0603): "C14663",
+    ("10n", FP_C0603): "C57112", ("10n 50V", FP_C0603): "C57112",
+    ("1u", FP_C0603): "C15849", ("4.7u", FP_C0603): "C19666",
+    ("1u 50V", FP_C0805): "C28323", ("10u 16V", FP_C0805): "C15850", ("10u 50V", FP_C1206): "C13585",
+}
+
+
 def R(value, a, b, block, fp=FP_R0603, note=""):
-    return part("R", "Device:R", value, fp, {1: a, 2: b}, block, note=note)
+    return part("R", "Device:R", value, fp, {1: a, 2: b}, block, lcsc=PASSIVE_LCSC[(value, fp)], note=note)
 
 
 def C(value, a, b, block, fp=FP_C0603, note=""):
-    return part("C", "Device:C", value, fp, {1: a, 2: b}, block, note=note)
+    return part("C", "Device:C", value, fp, {1: a, 2: b}, block, lcsc=PASSIVE_LCSC[(value, fp)], note=note)
 
 
 # --------------------------------------------------------------------------- power
@@ -70,11 +84,11 @@ part("Q", "Transistor_FET:Q_PMOS_GDS", "AOD4185", FP_TO252,
      note="Reverse-polarity P-FET: drain = input, source = VBB", ref="Q9")
 R("10k", "Q_REV_G", "GND", B)
 part("D", "Device:D_Zener", "15V", "Diode_SMD:D_SOD-123", {1: "VBB", 2: "Q_REV_G"}, B,
-     mpn="MMSZ5245B (15 V)", note="Q9 gate-source clamp")
+     mpn="MMSZ5245BT1G (15 V)", lcsc="C129730", note="Q9 gate-source clamp")
 part("D", "Device:D_Zener", "SMBJ24A", FP_SMB, {1: "VBB", 2: "GND"}, B,
      mpn="SMBJ24A", lcsc="C224017", note="TVS1 load-dump clamp (unidirectional)")
 part("C", "Device:C_Polarized", "47u 50V", "Capacitor_SMD:CP_Elec_6.3x7.7", {1: "VBB", 2: "GND"}, B,
-     note="Bulk, damps harness inductance")
+     mpn="Lelon RVT1H470M0607", lcsc="C970679", note="Bulk, damps harness inductance. 105 C")
 C("10u 50V", "VBB", "GND", B, FP_C1206)
 C("100n 50V", "VBB", "GND", B)
 part("#FLG", "power:PWR_FLAG", "PWR_FLAG", "", {1: "VBB"}, B, ref="#FLG01")
@@ -90,7 +104,8 @@ part("U", "Regulator_Linear:AP2112K-3.3", "AP2112K-3.3", FP_SOT235,
 C("1u", "+5V", "GND", B)
 C("1u", "+3V3", "GND", B)
 R("1k", "+3V3", "LED_PWR", B)
-part("D", "Device:LED", "green", FP_LED, {1: "GND", 2: "LED_PWR"}, B, note="Power LED")
+part("D", "Device:LED", "green", FP_LED, {1: "GND", 2: "LED_PWR"}, B, mpn="LTST-C191KGKT", lcsc="C125098",
+     note="Power LED. Yellow-green, Vf ~2 V: ~1.3 mA from 3.3 V via 1k (a 3 V InGaN green would barely light)")
 
 B = "Battery sense"
 R("100k", "VBB", "VBAT_SENSE", B)
@@ -158,7 +173,7 @@ for n in (1, 2):
     C("100n 50V", "VBB", "GND", B)
     # CHANGE: release clamp across the switch (VS->OUT) instead of COIL+ to GND.
     part("D", "Device:D_Zener", "SMBJ28A", FP_SMB, {1: "VBB", 2: f"COIL{n}_P"}, B,
-         mpn="SMBJ28A", note="Release clamp across U4: K=VBB, A=COIL+. Vbr 31-34 V < 50 V internal clamp")
+         mpn="SMBJ28A", lcsc="C113997", note="Release clamp across U4: K=VBB, A=COIL+. Vbr 31-34 V < 50 V internal clamp")
 
     B = f"Channel {n} low-side PWM and sense"
     part("R", "Device:R_Shunt", "30m 1W", "econ:R_2512_Kelvin",
@@ -186,7 +201,7 @@ for n in (1, 2):
          mpn="2N7002", lcsc="C8545", note="Open drain to VCU: low = holding, no fault")
     R("100k", "STATUS" + s, "GND", B)
     R("1k", "STATUS" + s, "LED_ST" + s, B)
-    part("D", "Device:LED", "green", FP_LED, {1: "GND", 2: "LED_ST" + s}, B)
+    part("D", "Device:LED", "green", FP_LED, {1: "GND", 2: "LED_ST" + s}, B, mpn="LTST-C191KGKT", lcsc="C125098")
 
 # --------------------------------------------------------------------------- IMD interface (rev B)
 # Stacking socket for an optional insulation-monitor (IMD) board mounted above on 15 mm nylon standoffs.
@@ -199,17 +214,17 @@ part("J", "Connector_Generic:Conn_02x06_Odd_Even", "IMD socket 2x6",
      B, mpn="2x6 female socket, 2.54 mm, 8.5 mm tall",
      note="Hand-solder. Pin 9 = economizer TX (to IMD RX). 11/12 pass straight to J1 4/11")
 part("F", "Device:Polyfuse", "0.2A 60V", "Fuse:Fuse_1812_4532Metric", {1: "VBB", 2: "12V_PROT"}, B,
-     mpn="MF-MSMF020/60",
+     mpn="MF-MSMF020/60-2", lcsc="C719178",
      note="Bourns PTC: 0.20 A hold, 0.40 A trip, 60 V, 40 A Imax; IMD short cannot blow the harness fuse")
 for net in ("IMD_OK", "CONT1_CLOSED", "CONT2_CLOSED", "IMD_INHIBIT", "IMD_TX", "IMD_RX"):
     R("1k", net, net + "_EXT", B, note="Series protection, MCU <-> IMD socket")
 R("100k", "IMD_OK", "GND", B, note="Missing or dead IMD reads as not OK")
 part("U", "Power_Protection:SRV05-4", "SRV05-4", "Package_TO_SOT_SMD:SOT-23-6",
      {1: "IMD_OK_EXT", 2: "GND", 3: "CONT1_CLOSED_EXT", 4: "CONT2_CLOSED_EXT", 5: "+5V", 6: "IMD_INHIBIT_EXT"},
-     B, mpn="SRV05-4", note="ESD on socket logic pins")
+     B, mpn="Semtech SRV05-4.TCT", lcsc="C13612", note="ESD on socket logic pins")
 part("U", "Power_Protection:SRV05-4", "SRV05-4", "Package_TO_SOT_SMD:SOT-23-6",
      {1: "IMD_TX_EXT", 2: "GND", 3: "IMD_RX_EXT", 4: None, 5: "+5V", 6: None},
-     B, mpn="SRV05-4", note="ESD on socket UART pins")
+     B, mpn="Semtech SRV05-4.TCT", lcsc="C13612", note="ESD on socket UART pins")
 
 # --------------------------------------------------------------------------- mechanical
 for i in range(4):

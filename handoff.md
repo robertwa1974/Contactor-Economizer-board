@@ -8,7 +8,8 @@ open. For building, programming and using the board, see [OPERATORS_MANUAL.md](O
 ## 0. Status
 
 - Rev B design complete; no board built yet.
-- Firmware v3 compiles cleanly (PlatformIO, STM32duino): flash 51.4 KB of 64 KB, RAM 4.1 KB of 8 KB.
+- Firmware v3.2 compiles cleanly (PlatformIO, STM32duino): flash 54.6 KB of 62 KB (86 %), RAM 4.8 KB
+  of 8 KB.
   Not yet run on hardware.
 - Schematic: ERC 0 violations; KiCad's netlist matches `hw/design.py` (68 nets, 0 mismatches).
 - PCB: DRC with schematic parity, all severities: 0 violations, 0 unconnected, 0 parity issues.
@@ -189,6 +190,27 @@ AP2112K, AOD4185 and AOD2610E (G = pad 1, D = tab, S = pad 3), BAT54S, 2N7002, S
 STM32G031K8. The firmware pin assignments were also checked against the STM32 pin numbers, and all
 13 LCSC numbers against their intended MPNs. No mismatches were found.
 
+LCSC numbers (2026-11-30): every SMT part now has one; only J1-J4 (hand-soldered) are blank. Passives
+are in `PASSIVE_LCSC` in `design.py`, keyed by value and footprint. All were checked against JLCPCB's
+parts library for value, rating, package and stock:
+
+- Resistors and ceramics are JLCPCB basic parts, except the 2.2k 1206 (C17948, extended). All
+  ceramics are 50 V, except 4.7u on +3V3 (16 V) and 10u 0805 on +5V (25 V).
+- LEDs: Lite-On LTST-C191KGKT (C125098), a yellow-green with Vf about 2 V. The LEDs run from 3.3 V
+  through 1k, so a 3 V InGaN green would barely light; this one gets about 1.3 mA.
+- D3 onsemi MMSZ5245BT1G (C129730); D8/D11 SMBJ28A, MDD (C113997); C1 Lelon RVT1H470M0607,
+  6.3 x 7.7 mm, 105 C (C970679).
+- F1 Bourns MF-MSMF020/60-2 (C719178): listed as current in Bourns' MF-MSMF datasheet; -2 = tape and
+  reel.
+- U10/U11 Semtech SRV05-4.TCT (C13612): pinout checked against the Semtech datasheet (5 = VP,
+  2 = GND, I/O on 1, 3, 4, 6), same as onsemi.
+- About 19 unique extended parts, so expect roughly $3 each in JLCPCB loading fees. The lowest
+  stock is the STM32G031K8T6 (789).
+
+The board was regenerated to carry the new fields. It is geometrically identical to the 11-25 board:
+the same footprints, pads, tracks, vias and zone fills. The new Gerbers match the old ones apart from
+aperture numbering and dates. DRC with parity: 0 / 0 / 0.
+
 | Pin | Signal | Pin | Signal |
 |---|---|---|---|
 | 1 | COIL1+ | 8 | COIL1− |
@@ -358,9 +380,7 @@ J2 SWD (1×5 right angle): 1 3V3, 2 SWDIO, 3 SWCLK, 4 NRST, 5 GND. J3 UART (1×3
       to GND), and STAT released while commanding as a fault.
 - [ ] Rev C (optional): 100 nF from D1/D2 cathode to GND at the diode; test pads on ISENSE_x, GATE_x
       and NODE_X_x.
-- [ ] Assign LCSC numbers left blank (passives, LEDs, SMBJ28A, 15 V zener, 47 µF/50 V, SRV05-4,
-      MF-MSMF020/60). Prefer JLCPCB basic parts. Check MF-MSMF020/60 is still recommended for new
-      designs (some MF-MSMF models are not); MF-MSMF020/60X is the fallback (slower trip).
+- [x] Assign LCSC numbers (2026-11-30, section 6). F1 MF-MSMF020/60 is still current.
 - [ ] Check component rotations in JLCPCB's CPL preview (SOT-23, SOT-23-5/6, TO-252).
 - [ ] J1, J2, J3, J4 are through-hole: hand-solder (excluded from the CPL).
 - [ ] Confirm J1 (43045-1400) height from the Molex drawing for the IMD cut-out.
