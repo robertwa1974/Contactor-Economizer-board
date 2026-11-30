@@ -346,10 +346,13 @@ J2 SWD (1×5 right angle): 1 3V3, 2 SWDIO, 3 SWCLK, 4 NRST, 5 GND. J3 UART (1×3
 
 - [x] Review the autorouted power routing (section 7, 2026-11-30): acceptable, no change before
       ordering. A visual check in KiCad is still worthwhile.
-- [ ] Firmware decision: on 0x10 (U4 ST fault persisting) while energised, also assert KILL. Today it
-      only reports, which leaves U4 cycling in thermal shutdown against a COIL+-to-chassis short. A
-      sustained ST fault means the coil current has already stopped, so KILL can't open a contactor
-      that would otherwise stay closed.
+- [x] Decided (Rob, 2026-11-30): 0x10 stays report-only, with no KILL. Principle: the firmware never
+      forces a holding contactor open on its own, because an unplanned open while driving is the
+      greater hazard. Faults are reported on STAT and serial, and the VCU or driver decides. The
+      accepted worst case is driving on with a hot coil (Q1 shorted) or with U4 cycling against a
+      shorted coil lead. The only automatic opens are 0x02 (current above the trip level, which a
+      healthy holding coil can't reach: GV200 at 14.4 V full-on is 3 A against 4.25 A) and the
+      hardware's own protection.
 - [ ] Off-state ST check for a stuck-on U4 (bring-up step 8).
 - [ ] VCU (ZombieVerter) side: treat STAT low while not commanding as a fault (command wire shorted
       to GND), and STAT released while commanding as a fault.
