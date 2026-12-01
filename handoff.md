@@ -381,7 +381,9 @@ J2 SWD (1×5 right angle): 1 3V3, 2 SWDIO, 3 SWCLK, 4 NRST, 5 GND. J3 UART (1×3
 - [ ] Rev C (optional): 100 nF from D1/D2 cathode to GND at the diode; test pads on ISENSE_x, GATE_x
       and NODE_X_x.
 - [x] Assign LCSC numbers (2026-11-30, section 6). F1 MF-MSMF020/60 is still current.
-- [ ] Check component rotations in JLCPCB's CPL preview (SOT-23, SOT-23-5/6, TO-252).
+- [x] Component rotations checked in JLCPCB's placement preview (2026-11-30). Corrections are in
+      `fab.py`: ROT_FIX by package and ROT_FIX_LCSC by part (JLCPCB's models differ between parts in
+      the same package). All diodes and LEDs checked: the cathode band is on the silkscreen bar.
 - [ ] J1, J2, J3, J4 are through-hole: hand-solder (excluded from the CPL).
 - [ ] Confirm J1 (43045-1400) height from the Molex drawing for the IMD cut-out.
 - [ ] Flash the firmware to a Nucleo-G031K8 and run bring-up step 1.
