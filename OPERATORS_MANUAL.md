@@ -29,20 +29,29 @@ this one. Without an IMD, the board works exactly as before (see section 8).
 
 ### Parts not fitted by the factory
 
-JLCPCB assembles all the surface-mount parts. Fit these through-hole connectors yourself:
+JLCPCB assembles all the surface-mount parts. Order the connectors separately; J1-J4 are fitted by
+hand and the plug parts are for the harness. Digi-Key numbers, checked 2026-11-30:
 
-| Ref | Part | Source |
-|---|---|---|
-| J1 | Molex Micro-Fit 3.0, 2×7, right angle, **43045-1400** | Digi-Key / Mouser |
-| J2 | 1×5 male pin header, 2.54 mm, **right angle** (SWD programming) | any header strip |
-| J3 | 1×3 male pin header, 2.54 mm, **right angle** (serial setup) | any header strip |
-| J4 | 2×6 female socket, 2.54 mm, vertical, 8.5 mm tall (IMD stacking socket). **Only needed with an IMD board.** | any |
+| Ref | Part | MPN | Digi-Key | Qty per board |
+|---|---|---|---|---|
+| J1 | Micro-Fit 3.0 header, 2×7, right angle, tin | Molex 0430451400 (43045-1400) | WM4723-ND | 1 |
+| J2 | 1×5 male pin header, 2.54 mm, **right angle** (SWD programming) | Sullins PRPC005SBAN-M71RC | 35-PRPC005SBAN-M71RC-ND | 1 |
+| J3 | 1×3 male pin header, 2.54 mm, **right angle** (serial setup) | Sullins PRPC003SBAN-M71RC | 35-PRPC003SBAN-M71RC-ND | 1 |
+| J4 | 2×6 female socket, 2.54 mm, vertical, 8.51 mm tall (IMD stacking socket). **Only needed with an IMD board.** | Sullins PPTC062LFBN-RC | S7074-ND | 1 |
+| Plug | Micro-Fit 3.0 receptacle housing, 2×7 | Molex 0430251400 (43025-1400) | WM2489-ND | 1 |
+| Plug | Micro-Fit 3.0 female crimp terminal, 20–24 AWG | Molex 0430300007 | WM1837-ND | 14 (buy 20) |
+
+- About $10 per board in total. A 1×40 right-angle strip (Sullins PRPC040SBAN-M71RC, S1111EC-40-ND)
+  can be cut for both J2 and J3 instead.
+- J1 had a 17-week factory lead time when checked; order it with the boards.
+- Check the terminal plating on the Digi-Key page before ordering: it should be tin, to match the tin
+  header. Don't mix tin and gold contacts.
 
 For the harness:
 
-- Mating plug: Molex Micro-Fit 3.0 **43025-1400** receptacle housing.
-- Crimp terminals: Micro-Fit 3.0 female crimp terminals (43030 series) to suit your wire.
-  Use 18–20 AWG for +12 V, GND and the coil wires.
+- Wire: **20 AWG** for +12 V, GND and the coil wires. That's ample: the highest current is about
+  2.5 A in a coil during pick-up, and +12 V and GND each use two contacts. An 18 AWG terminal exists
+  (Molex 0430300038), but the Molex Micro-Fit 3.0 hand tool (63819-0000) only crimps 20–30 AWG.
 - A 5 A fuse and holder for the +12 V feed.
 - Four M3 screws and standoffs for mounting the board.
 
@@ -56,7 +65,7 @@ For stacking an IMD board (section 8):
 | Tool | Used for |
 |---|---|
 | Soldering iron with a chisel tip, solder, flux | Fitting J1, J2, J3 |
-| Micro-Fit crimp tool (or pre-crimped leads) | Making the harness |
+| Micro-Fit 3.0 crimp tool for 20 AWG (Molex 63819-0000, Digi-Key WM9022-ND, about $500), a ratcheting crimper sold for Micro-Fit, or pre-crimped leads | Making the harness |
 | Multimeter | Power-up checks |
 | 12 V bench supply with adjustable current limit | Power-up and bench test |
 | A second bench supply that can deliver 5–10 A, and a meter with a 0.1 mV range | Contactor contact-resistance check (section 6.1) |
