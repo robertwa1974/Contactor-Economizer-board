@@ -21,7 +21,7 @@ STM32G031K8T6,U1,LQFP-32_7x7mm_P0.8mm,C432203,STM32G031K8T6,1,"Pin 22 = PA11, pi
 4.7u,C10,C_0603_1608Metric,C19666,,1,
 SWD,J2,PinHeader_1x05_P2.54mm_Horizontal_Edge,,,1,HAND-SOLDER (not in CPL). Right angle. ST-Link: 3V3 SWDIO SWCLK NRST GND
 UART,J3,PinHeader_1x03_P2.54mm_Horizontal_Edge,,,1,"HAND-SOLDER (not in CPL). Right angle. 3.3 V USB-serial: board TX, board RX, GND"
-2.2k,"R7,R22",R_1206_3216Metric,C17948,,2,Pull-up for VCU low-side output
+2k,"R7,R22",R_1206_3216Metric,C17944,,2,Pull-up for VCU low-side output
 10n 50V,"C12,C16,C17,C21",C_0603_1608Metric,C57112,,4,C12: Harness noise filter; C17: Harness noise filter
 2N7002,"Q3,Q4,Q5,Q6,Q7,Q8",SOT-23,C8545,2N7002,6,"Q3: Inverts command: VCU low -> EN high; Q4: MCU can force the high side OFF, never ON; Q5: Open drain to VCU: low = holding, no fault; Q6: Inverts command: VCU low -> EN high; Q7: MCU can force the high side OFF, never ON; Q8: Open drain to VCU: low = holding, no fault"
 TPS1H100AQPWPRQ1,"U4,U5",Texas_HTSSOP-14-1EP_4.4x5mm_P0.65mm_EP3.4x5mm_Mask3.155x3.255mm,C478465,TPS1H100AQPWPRQ1,2,DIAG_EN high enables ST; CL sets ~6.3 A

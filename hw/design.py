@@ -46,12 +46,12 @@ def part(prefix, lib_id, value, footprint, pins, block, mpn="", lcsc="", note=""
 
 
 # LCSC numbers for passives, keyed by (value, footprint). Checked against JLCPCB's parts
-# library 2026-11-30: all JLCPCB basic parts except the 2.2k 1206 (extended). Every ceramic is
+# library 2026-11-30: all JLCPCB basic parts. Every ceramic is
 # rated 50 V except the 4.7u (16 V, on +3V3) and the 10u 0805 (25 V, on +5V).
 PASSIVE_LCSC = {
     ("10k", FP_R0603): "C25804", ("100k", FP_R0603): "C25803", ("1k", FP_R0603): "C21190",
     ("15k", FP_R0603): "C22809", ("20k", FP_R0603): "C4184", ("10", FP_R0603): "C22859",
-    ("390", FP_R0603): "C23151", ("2.2k", FP_R1206): "C17948",
+    ("390", FP_R0603): "C23151", ("2k", FP_R1206): "C17944",
     ("100n", FP_C0603): "C14663", ("100n 50V", FP_C0603): "C14663",
     ("10n", FP_C0603): "C57112", ("10n 50V", FP_C0603): "C57112",
     ("1u", FP_C0603): "C15849", ("4.7u", FP_C0603): "C19666",
@@ -143,8 +143,8 @@ part("J", "Connector_Generic:Conn_01x03", "UART", "econ:PinHeader_1x03_P2.54mm_H
 for n in (1, 2):
     s = f"_{n}"
     B = f"Channel {n} command / kill"
-    # CHANGE: 1206 for the 2.2k pull-up (66 mW at 12 V, 116 mW at 16 V).
-    R("2.2k", "VBB", "CMD" + s, B, FP_R1206, note="Pull-up for VCU low-side output")
+    # CHANGE: 1206 for the pull-up (72 mW at 12 V, 128 mW at 16 V). 2k, not 2.2k: 2k is a JLCPCB basic part.
+    R("2k", "VBB", "CMD" + s, B, FP_R1206, note="Pull-up for VCU low-side output")
     C("10n 50V", "CMD" + s, "GND", B, note="Harness noise filter")
     R("10k", "CMD" + s, "QIN_G" + s, B)
     R("10k", "QIN_G" + s, "GND", B)

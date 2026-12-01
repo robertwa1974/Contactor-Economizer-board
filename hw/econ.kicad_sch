@@ -12797,7 +12797,7 @@
 				)
 			)
 		)
-		(property "Value" "2.2k"
+		(property "Value" "2k"
 			(at 16.51 135.89 90)
 			(effects
 				(font
@@ -12832,7 +12832,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17948"
+		(property "LCSC" "C17944"
 			(at 16.51 135.89 0)
 			(hide yes)
 			(effects
@@ -18540,7 +18540,7 @@
 				)
 			)
 		)
-		(property "Value" "2.2k"
+		(property "Value" "2k"
 			(at 16.51 233.68 90)
 			(effects
 				(font
@@ -18575,7 +18575,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C17948"
+		(property "LCSC" "C17944"
 			(at 16.51 233.68 0)
 			(hide yes)
 			(effects

@@ -140,7 +140,7 @@ Decision: GV200-005s are the truck's main contactors. Channel 1 = positive main,
 ### Per channel (channel 1 refs; channel 2 mirrors)
 | Function | Parts | Notes |
 | --- | --- | --- |
-| Command input | 2.2k 1206 pull-up VBB -> CMD, 10 nF, 10k/10k divider -> 2N7002 inverter -> EN (10k pull-up to +5V) | VCU low = close |
+| Command input | 2k 1206 pull-up VBB -> CMD, 10 nF, 10k/10k divider -> 2N7002 inverter -> EN (10k pull-up to +5V) | VCU low = close |
 | Command sense | 15k/10k divider + BAT54S clamp -> CMD_SENSE (PB0/PB1) | Idle ~4 V clamped; active low |
 | Kill | 2N7002 on EN, gate from KILL (PB4/PB5), 100k pull-down | MCU high forces the high side off |
 | High side | U4 TPS1H100AQPWPRQ1, DIAG_EN = +5V, CL R14 = 390 Ω, ST 10k pull-up to 3V3 -> HS_ST, 100 nF at VS | I_lim = 1.233 V × 2000 / R = 6.3 A ±14 % (5.4-7.2 A) |
@@ -194,8 +194,8 @@ LCSC numbers (2026-11-30): every SMT part now has one; only J1-J4 (hand-soldered
 are in `PASSIVE_LCSC` in `design.py`, keyed by value and footprint. All were checked against JLCPCB's
 parts library for value, rating, package and stock:
 
-- Resistors and ceramics are JLCPCB basic parts, except the 2.2k 1206 (C17948, extended). All
-  ceramics are 50 V, except 4.7u on +3V3 (16 V) and 10u 0805 on +5V (25 V).
+- Resistors and ceramics are all JLCPCB basic parts. R7/R22 changed from 2.2k to 2k (C17944) for
+  that: 7.2 mA instead of 6.5 mA when the VCU pulls low. All ceramics are 50 V, except 4.7u on +3V3 (16 V) and 10u 0805 on +5V (25 V).
 - LEDs: Lite-On LTST-C191KGKT (C125098), a yellow-green with Vf about 2 V. The LEDs run from 3.3 V
   through 1k, so a 3 V InGaN green would barely light; this one gets about 1.3 mA.
 - D3 onsemi MMSZ5245BT1G (C129730); D8/D11 SMBJ28A, MDD (C113997); C1 Lelon RVT1H470M0607,
@@ -204,7 +204,7 @@ parts library for value, rating, package and stock:
   reel.
 - U10/U11 Semtech SRV05-4.TCT (C13612): pinout checked against the Semtech datasheet (5 = VP,
   2 = GND, I/O on 1, 3, 4, 6), same as onsemi.
-- About 19 unique extended parts, so expect roughly $3 each in JLCPCB loading fees. The lowest
+- About 18 unique extended parts, so expect roughly $3 each in JLCPCB loading fees. The lowest
   stock is the STM32G031K8T6 (789).
 
 The board was regenerated to carry the new fields. It is geometrically identical to the 11-25 board:
