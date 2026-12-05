@@ -441,7 +441,7 @@ or open a contactor.
   are refused unless both channels are off, because calibrating stops the IMD from monitoring.
 - `imd log on` also echoes the IMD's own once-a-second status line.
 
-The frame format is defined in the IMD board repository (`lib/imd_core/imd_proto.h`); this board
+The frame format is defined in the OpenIMD repository (github.com/robertwa1974/OpenIMD, `lib/imd_core/imd_proto.h`); this board
 carries a copy in `lib/imd_proto/`.
 
 ---

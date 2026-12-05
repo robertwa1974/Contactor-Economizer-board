@@ -1,4 +1,4 @@
-// COPY of IMD Board repo lib/imd_core/imd_proto.cpp (source of truth) - keep the two identical.
+// COPY of OpenIMD repo (github.com/robertwa1974/OpenIMD) lib/imd_core/imd_proto.cpp (source of truth) - keep the two identical.
 #include "imd_proto.h"
 #include <math.h>
 #include <string.h>

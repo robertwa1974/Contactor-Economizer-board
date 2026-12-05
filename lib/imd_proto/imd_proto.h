@@ -1,4 +1,4 @@
-// COPY of IMD Board repo lib/imd_core/imd_proto.h (source of truth) - keep the two identical.
+// COPY of OpenIMD repo (github.com/robertwa1974/OpenIMD) lib/imd_core/imd_proto.h (source of truth) - keep the two identical.
 // IMD -> economizer status frame over the stacking-header UART (no hardware dependencies).
 //
 // This file and imd_proto.cpp are the source of truth; the economizer repo carries a copy in
